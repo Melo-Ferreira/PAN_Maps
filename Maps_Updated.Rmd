@@ -1,0 +1,114 @@
+---
+title: "Maps_Epdatd"
+author: "Vanessa Melo"
+date: "2025-07"
+output: html_document
+---
+
+```{r, echo = TRUE }
+setwd()
+```
+
+
+```{r, echo = TRUE}
+# Load required packages
+library(ggplot2)
+library(rnaturalearth)       # Contém a função ne_countries()
+library(rnaturalearthdata)   # Dados base para o mapa
+library(sf)
+library(dplyr)
+library(forcats)  # para ordenar fatores
+```
+
+# Using a world map 
+```{r, echo = TRUE}
+# Get world map
+world <- ne_countries(scale = "medium", returnclass = "sf")
+
+# List of countries to highlight
+highlighted_countries <- c("Brazil", "Colombia", "Mexico", "Cuba", "Panama", "Suriname")
+
+# Add highlight variable
+world <- world %>%
+  mutate(highlight = ifelse(admin %in% highlighted_countries, "Studies by country", "Other"))
+
+# Plot the map
+ggplot(data = world) +
+  geom_sf(aes(fill = highlight), color = "white", size = 0.1) +
+  scale_fill_manual(values = c("Studies by country" = "darkred", "Other" = "lightgray")) +
+  theme_minimal() +
+  labs(fill = "",
+       title = "Selected studies by country") +
+  theme(plot.title = element_text(hjust = 0.5))
+```
+
+# Restricting the map to Latin America
+```{r, echo = TRUE}
+# Plot map focusing on Latin America
+ggplot(data = world) +
+  geom_sf(aes(fill = highlight), color = "white", size = 0.1) +
+  scale_fill_manual(values = c("Studies by country" = "darkred", "Other" = "lightgray")) +
+  coord_sf(xlim = c(-120, -30), ylim = c(-60, 30), expand = FALSE) +
+  theme_minimal() +
+  labs(fill = "",
+       title = "Selected studies by country of Latin American Countries") +
+  theme(plot.title = element_text(hjust = 0.5))
+```
+
+# Restricting the map to Latin America with gradient 
+```{r, echo = TRUE}
+# Obter o mapa mundial
+world <- rnaturalearth::ne_countries(scale = "medium", returnclass = "sf")
+
+# Dados com número de estudos
+highlighted_data <- data.frame(
+  admin = c("Brazil", "Colombia", "Mexico", "Cuba", "Panama", "Suriname"),
+  value = c(60, 3,1,1,1,1)
+)
+
+# Criar categorias simplificadas
+highlighted_data <- highlighted_data %>%
+  mutate(category = case_when(
+    value == 60 ~ "60 studies",
+    value == 3  ~ "3 studies",
+    value == 1  ~ "1 study"
+  ))
+
+# Juntar ao mapa
+world <- world %>%
+  left_join(highlighted_data, by = "admin") %>%
+  mutate(category = fct_explicit_na(category, na_level = "No data"),  # mostra NA como "No data"
+         category = fct_relevel(category, "60 studies", "3 studies", "1 study", "No data"))  # ordem na legenda
+
+# Mapa com categorias
+ggplot(data = world) +
+  geom_sf(aes(fill = category), color = "white", size = 0.1) +
+  scale_fill_manual(
+    name = "Number of studies",
+    values = c(
+      "60 studies" = "#b30000",
+      "3 studies" = "#fc8d59",
+      "1 study" = "#FCA193",
+      "No data" = "lightgray"
+    )
+  ) +
+  coord_sf(xlim = c(-120, -30), ylim = c(-60, 30), expand = FALSE) +
+  theme_minimal() +
+  labs(title = "Number of selected studies by country in Latin America") +
+  theme(plot.title = element_text(hjust = 0.5))
+
+```
+
+# Saving map 
+```{r, echo = TRUE}
+ggsave("latin_america_map_updated.pdf", width = 10, height = 8, units = "in", dpi = 300)
+ggsave("latin_america_map_updated.png", width = 10, height = 8, units = "in", dpi = 300)
+```
+
+
+
+
+
+
+
+
